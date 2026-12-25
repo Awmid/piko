@@ -33,7 +33,9 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.util.List;
 
+import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.instagram.db.PikoMessageDb;
+import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.shared.Utils;
 
 @RunWith(RobolectricTestRunner.class)
@@ -43,11 +45,17 @@ public class SaveDeletedMessagesTest {
 
     @Before
     public void openDatabase() {
+        Utils.setContext(RuntimeEnvironment.getApplication());
         db = PikoMessageDb.getInstance(RuntimeEnvironment.getApplication());
     }
 
     @After
     public void closeDatabase() {
+        SharedPref.setBooleanPref(Settings.SAVE_DELETED_MESSAGES.key, false);
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_ALL.key, false);
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_MUTED_CHATS.key, false);
+        SharedPref.setBooleanPref(Settings.KEEP_DELETED_MESSAGES_IN_CHAT.key, false);
+        ReflectionHelpers.setField(ReflectionHelpers.getStaticField(SharedPref.class, "INSTANCE"), "sp", null);
         db.close();
         ReflectionHelpers.setStaticField(PikoMessageDb.class, "instance", null);
     }
@@ -124,6 +132,42 @@ public class SaveDeletedMessagesTest {
         assertEquals("media", message.messageType);
         assertEquals(imageUrl, message.content);
         assertFalse(db.markDeleted(merged));
+    }
+
+    @Test
+    public void mutedDeletionsRespectGlobalAndMutedChatSettings() {
+        db.setThreadMuted("muted-thread", true);
+        db.setThreadMuted("loud-thread", false);
+        assertTrue(db.isThreadMuted("muted-thread"));
+        assertFalse(db.isThreadMuted("loud-thread"));
+        assertFalse(db.isThreadMuted("unknown-thread"));
+
+        assertFalse(SavedMessagesHook.shouldMuteDeletionNotification(db, "muted-thread"));
+        assertFalse(SavedMessagesHook.shouldMuteDeletionNotification(db, "loud-thread"));
+
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_MUTED_CHATS.key, true);
+        assertTrue(SavedMessagesHook.shouldMuteDeletionNotification(db, "muted-thread"));
+        assertFalse(SavedMessagesHook.shouldMuteDeletionNotification(db, "loud-thread"));
+
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_MUTED_CHATS.key, false);
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_ALL.key, true);
+        assertTrue(SavedMessagesHook.shouldMuteDeletionNotification(db, "muted-thread"));
+        assertTrue(SavedMessagesHook.shouldMuteDeletionNotification(db, "loud-thread"));
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_ALL.key, false);
+    }
+
+    @Test
+    public void keepInChatRequiresBothSaveAndKeepSwitches() {
+        SharedPref.setBooleanPref(Settings.SAVE_DELETED_MESSAGES.key, false);
+        SharedPref.setBooleanPref(Settings.KEEP_DELETED_MESSAGES_IN_CHAT.key, true);
+        assertFalse(SavedMessagesHook.shouldKeepInChat());
+
+        SharedPref.setBooleanPref(Settings.SAVE_DELETED_MESSAGES.key, true);
+        SharedPref.setBooleanPref(Settings.KEEP_DELETED_MESSAGES_IN_CHAT.key, false);
+        assertFalse(SavedMessagesHook.shouldKeepInChat());
+
+        SharedPref.setBooleanPref(Settings.KEEP_DELETED_MESSAGES_IN_CHAT.key, true);
+        assertTrue(SavedMessagesHook.shouldKeepInChat());
     }
 
     @Test

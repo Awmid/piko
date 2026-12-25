@@ -79,6 +79,18 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.SAVE_DELETED_MESSAGES);
     }
 
+    public static boolean muteDeletedMessagesAll() {
+        return SharedPref.getBooleanPref(Settings.MUTE_DELETED_MESSAGES_ALL);
+    }
+
+    public static boolean muteDeletedMessagesMutedChats() {
+        return SharedPref.getBooleanPref(Settings.MUTE_DELETED_MESSAGES_MUTED_CHATS);
+    }
+
+    public static boolean keepDeletedMessagesInChat() {
+        return SharedPref.getBooleanPref(Settings.KEEP_DELETED_MESSAGES_IN_CHAT);
+    }
+
     public static boolean openLinksExternally() {
         return SharedPref.getBooleanPref(Settings.OPEN_LINKS_EXTERNALLY);
     }

@@ -92,6 +92,25 @@ public final class DmScreen {
                     str("piko_save_deleted_messages"),
                     str("piko_save_deleted_messages_desc"),
                     Settings.SAVE_DELETED_MESSAGES));
+            screen.addPreference(helper.availableWhen(
+                    helper.switchPreference(
+                            str("piko_keep_deleted_messages_in_chat"),
+                            str("piko_keep_deleted_messages_in_chat_desc"),
+                            Settings.KEEP_DELETED_MESSAGES_IN_CHAT),
+                    () -> SharedPref.getBooleanPref(Settings.SAVE_DELETED_MESSAGES)));
+            screen.addPreference(helper.availableWhen(
+                    helper.switchPreference(
+                            str("piko_mute_deleted_messages_muted_chats"),
+                            str("piko_mute_deleted_messages_muted_chats_desc"),
+                            Settings.MUTE_DELETED_MESSAGES_MUTED_CHATS),
+                    () -> SharedPref.getBooleanPref(Settings.SAVE_DELETED_MESSAGES)
+                            && !SharedPref.getBooleanPref(Settings.MUTE_DELETED_MESSAGES_ALL)));
+            screen.addPreference(helper.availableWhen(
+                    helper.switchPreference(
+                            str("piko_mute_deleted_messages_all"),
+                            str("piko_mute_deleted_messages_all_desc"),
+                            Settings.MUTE_DELETED_MESSAGES_ALL),
+                    () -> SharedPref.getBooleanPref(Settings.SAVE_DELETED_MESSAGES)));
             screen.addPreference(helper.buttonPreference(
                     str("piko_view_deleted_messages"), "", "view_deleted_messages"));
         }
