@@ -125,9 +125,15 @@ val saveDeletedMessagesPatch =
                 val muteResult = it.instructionMatches[3]
                 val keyRegister = keyResult.instruction.registersUsed.single()
                 val mutedRegister = muteResult.instruction.registersUsed.single()
+                // The key register can be reused before isMuted returns, so read each value
+                // right after its own move-result. Insert the later one first to keep indexes valid.
                 it.method.addInstructions(
                     muteResult.index + 1,
-                    "invoke-static {v$keyRegister, v$mutedRegister}, $HOOK_CLASS->noteThreadMuted(Ljava/lang/Object;Z)V",
+                    "invoke-static/range {v$mutedRegister .. v$mutedRegister}, $HOOK_CLASS->noteThreadMuted(Z)V",
+                )
+                it.method.addInstructions(
+                    keyResult.index + 1,
+                    "invoke-static/range {v$keyRegister .. v$keyRegister}, $HOOK_CLASS->noteThreadKey(Ljava/lang/Object;)V",
                 )
             }
 

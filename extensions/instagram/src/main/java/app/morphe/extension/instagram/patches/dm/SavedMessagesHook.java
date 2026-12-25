@@ -49,7 +49,15 @@ public class SavedMessagesHook {
     }
 
     /** Records a thread's mute state from Instagram's thread metadata. */
-    public static void noteThreadMuted(Object threadKey, boolean muted) {
+    private static final ThreadLocal<Object> lastThreadKey = new ThreadLocal<>();
+
+    public static void noteThreadKey(Object threadKey) {
+        lastThreadKey.set(threadKey);
+    }
+
+    public static void noteThreadMuted(boolean muted) {
+        Object threadKey = lastThreadKey.get();
+        lastThreadKey.remove();
         if (threadKey == null || !Pref.saveDeletedMessages()) return;
         String threadId = extractThreadId(threadKey);
         if (isBlank(threadId)) return;
