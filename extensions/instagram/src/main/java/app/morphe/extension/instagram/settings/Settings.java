@@ -48,6 +48,9 @@ public class Settings {
     public static final BooleanSetting MARK_AS_READ_AFTER_REPLY = new BooleanSetting("mark_as_read_after_reply", false, NOT_REQUIRED);
     public static final BooleanSetting INSTANTS_DOWNLOAD = new BooleanSetting("instants_download", false, NOT_REQUIRED);
     public static final BooleanSetting SAVE_DELETED_MESSAGES = new BooleanSetting("save_deleted_messages", false, NOT_REQUIRED);
+    public static final BooleanSetting MUTE_DELETED_MESSAGES_ALL = new BooleanSetting("mute_deleted_messages_all", false, NOT_REQUIRED);
+    public static final BooleanSetting MUTE_DELETED_MESSAGES_MUTED_CHATS = new BooleanSetting("mute_deleted_messages_muted_chats", false, NOT_REQUIRED);
+    public static final BooleanSetting KEEP_DELETED_MESSAGES_IN_CHAT = new BooleanSetting("keep_deleted_messages_in_chat", false, NOT_REQUIRED);
     public static final BooleanSetting DISABLE_STORIES = new BooleanSetting("disable_stories", false, REQUIRED);
     public static final BooleanSetting DISABLE_HIGHLIGHTS = new BooleanSetting("disable_highlights", false, NOT_REQUIRED);
     public static final BooleanSetting HIDE_STORIES_TRAY = new BooleanSetting("hide_stories_tray", false, REQUIRED);

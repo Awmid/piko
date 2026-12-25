@@ -66,6 +66,25 @@ internal object DeltaThreadIdFieldExtensionFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
 )
 
+internal object ThreadKeyIdFieldExtensionFingerprint : Fingerprint(
+    definingClass = SAVED_MESSAGES_HOOK_CLASS,
+    name = "threadKeyIdFieldName",
+    returnType = "Ljava/lang/String;",
+)
+
+// Reads a thread's DirectThreadKey and mute state when building the chat long-press menu.
+internal object ThreadMuteCheckFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "V",
+    parameters = listOf(USER_SESSION_CLASS, "L", "Ljava/util/List;"),
+    filters = listOf(
+        methodCall(parameters = emptyList(), returnType = "Lcom/instagram/model/direct/DirectThreadKey;"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(name = "isMuted", parameters = emptyList(), returnType = "Z"),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+    ),
+)
+
 // MQTT post-processing step (not on REST path).
 internal object DirectItemPostprocessFingerprint : Fingerprint(
     parameters = listOf(USER_SESSION_CLASS, "L"),

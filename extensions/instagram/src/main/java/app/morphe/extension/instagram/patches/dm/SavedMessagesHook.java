@@ -48,6 +48,49 @@ public class SavedMessagesHook {
         }
     }
 
+    /** Records a thread's mute state from Instagram's thread metadata. */
+    public static void noteThreadMuted(Object threadKey, boolean muted) {
+        if (threadKey == null || !Pref.saveDeletedMessages()) return;
+        String threadId = extractThreadId(threadKey);
+        if (isBlank(threadId)) return;
+        getWorker().post(() -> {
+            try {
+                PikoMessageDb.getInstance(PikoUtils.getContext()).setThreadMuted(threadId, muted);
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    private static String extractThreadId(Object threadKey) {
+        try {
+            if (threadKey instanceof String) return (String) threadKey;
+            Field field = threadKey.getClass().getDeclaredField(threadKeyIdFieldName());
+            field.setAccessible(true);
+            Object v = field.get(threadKey);
+            return v instanceof String ? (String) v : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String threadKeyIdFieldName() {
+        return "threadKeyIdField";
+    }
+
+    /** Returns true when a deleted-message DB hide should be blocked so the message stays in chat. */
+    public static boolean shouldKeepInChat() {
+        return Pref.saveDeletedMessages() && Pref.keepDeletedMessagesInChat();
+    }
+
+    /** Returns true when a deleted-message notification should be suppressed. */
+    static boolean shouldMuteDeletionNotification(PikoMessageDb db, String threadId) {
+        if (Pref.muteDeletedMessagesAll()) return true;
+        if (Pref.muteDeletedMessagesMutedChats() && !isBlank(threadId) && db.isThreadMuted(threadId)) {
+            return true;
+        }
+        return HiddenChats.shouldMuteDeletion(threadId);
+    }
+
     public static void noteThreadUser(Object user) {
         if (user == null || !Pref.saveDeletedMessages()) return;
         getWorker().post(() -> {
@@ -233,9 +276,11 @@ public class SavedMessagesHook {
                 String messageId = db.resolveAndMergeMessageId(serverId, clientContext);
                 if (messageId == null) return;
                 markDeletedAndNotify(db, messageId);
-                String storedContent = db.getStoredContent(messageId);
-                antiRevokeItem(directItem,
-                        !isBlank(storedContent) ? storedContent : content);
+                if (Pref.keepDeletedMessagesInChat()) {
+                    String storedContent = db.getStoredContent(messageId);
+                    antiRevokeItem(directItem,
+                            !isBlank(storedContent) ? storedContent : content);
+                }
                 return;
             }
 
@@ -253,8 +298,8 @@ public class SavedMessagesHook {
 
     private static void markDeletedAndNotify(PikoMessageDb db, String messageId) {
         if (!db.markDeleted(messageId)) return;
-        // The notice shows who wrote what, so a hidden chat gets none.
-        if (HiddenChats.shouldMuteDeletion(db.getThreadId(messageId))) return;
+        // Skip notification when muted globally, for a muted chat, or for a hidden chat.
+        if (shouldMuteDeletionNotification(db, db.getThreadId(messageId))) return;
 
         String type = db.getMessageType(messageId);
         String content = db.getStoredContent(messageId);

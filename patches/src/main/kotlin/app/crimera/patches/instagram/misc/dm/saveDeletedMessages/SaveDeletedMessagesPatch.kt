@@ -7,6 +7,7 @@
 package app.crimera.patches.instagram.misc.dm.saveDeletedMessages
 
 import app.crimera.patches.instagram.entity.directItem.DirectItemJsonParserFingerprint
+import app.crimera.patches.instagram.entity.directItem.DirectThreadKeyToStringFingerprint
 import app.crimera.patches.instagram.entity.directItem.directItemEntity
 import app.crimera.patches.instagram.entity.mediadata.mediaUrlPatch
 import app.crimera.patches.instagram.entity.userdata.userDataEntity
@@ -25,6 +26,7 @@ import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.registersUsed
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val HOOK_CLASS = "$PATCHES_DESCRIPTOR/dm/SavedMessagesHook;"
@@ -101,9 +103,31 @@ val saveDeletedMessagesPatch =
                 val serverId = it.instructionMatches[1].instruction.registersUsed.first()
                 val clientContext = it.instructionMatches[2]
                 val clientId = clientContext.instruction.registersUsed.first()
+                val insertIndex = clientContext.index + 1
                 it.method.addInstructions(
-                    clientContext.index + 1,
-                    "invoke-static {v$serverId, v$clientId}, $HOOK_CLASS->onMessageHiddenFromDb(Ljava/lang/String;Ljava/lang/String;)V",
+                    insertIndex,
+                    """
+                    invoke-static {v$serverId, v$clientId}, $HOOK_CLASS->onMessageHiddenFromDb(Ljava/lang/String;Ljava/lang/String;)V
+                    invoke-static {}, $HOOK_CLASS->shouldKeepInChat()Z
+                    move-result t0
+                    if-eqz t0, :piko_hide_in_db
+                    return-void
+                    """.trimIndent(),
+                    ExternalLabel("piko_hide_in_db", it.method.instructions[insertIndex]),
+                )
+            }
+
+            // Record thread mute state so muted-chat deletion notifications can be suppressed.
+            val threadIdField = DirectThreadKeyToStringFingerprint.instructionMatches.first().fieldReference
+            ThreadKeyIdFieldExtensionFingerprint.changeString("threadKeyIdField", threadIdField.name)
+            ThreadMuteCheckFingerprint.let {
+                val keyResult = it.instructionMatches[1]
+                val muteResult = it.instructionMatches[3]
+                val keyRegister = keyResult.instruction.registersUsed.single()
+                val mutedRegister = muteResult.instruction.registersUsed.single()
+                it.method.addInstructions(
+                    muteResult.index + 1,
+                    "invoke-static {v$keyRegister, v$mutedRegister}, $HOOK_CLASS->noteThreadMuted(Ljava/lang/Object;Z)V",
                 )
             }
 

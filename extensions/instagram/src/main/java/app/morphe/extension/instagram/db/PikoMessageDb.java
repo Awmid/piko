@@ -18,12 +18,14 @@ import java.util.List;
 public class PikoMessageDb extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "piko_dm_vault.db";
-    static final int DB_VERSION = 4;
+    static final int DB_VERSION = 5;
     private static final String TABLE = "saved_messages";
     // sender_id → username directory. MQTT-delivered items carry only a numeric sender_id;
     // the REST path occasionally carries a full UserInfo. Every time we resolve a username we
     // persist it here so later MQTT-only items can show the real handle.
     private static final String DIR_TABLE = "user_directory";
+    // thread_id → muted state tracked from Instagram's thread metadata and mute actions.
+    private static final String THREAD_MUTE_TABLE = "thread_mute_state";
 
     private static volatile PikoMessageDb instance;
 
@@ -95,6 +97,7 @@ public class PikoMessageDb extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX idx_is_deleted ON " + TABLE + "(is_deleted)");
         createIdentityIndexes(db);
         createDirTable(db);
+        createThreadMuteTable(db);
     }
 
     private void createDirTable(SQLiteDatabase db) {
@@ -102,6 +105,15 @@ public class PikoMessageDb extends SQLiteOpenHelper {
             "CREATE TABLE IF NOT EXISTS " + DIR_TABLE + " (" +
             "sender_id TEXT PRIMARY KEY," +
             "username TEXT NOT NULL" +
+            ")"
+        );
+    }
+
+    private void createThreadMuteTable(SQLiteDatabase db) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS " + THREAD_MUTE_TABLE + " (" +
+            "thread_id TEXT PRIMARY KEY," +
+            "is_muted INTEGER NOT NULL" +
             ")"
         );
     }
@@ -118,6 +130,7 @@ public class PikoMessageDb extends SQLiteOpenHelper {
         for (String statement : upgradeStatements(oldVersion)) {
             db.execSQL(statement);
         }
+        if (oldVersion < 5) createThreadMuteTable(db);
     }
 
     /** Insert or enrich a captured message using exact Instagram identifiers. */
@@ -350,6 +363,29 @@ public class PikoMessageDb extends SQLiteOpenHelper {
         db.update(TABLE, mv,
             "sender_id = ? AND (sender_username IS NULL OR sender_username = '')",
             new String[]{senderId});
+    }
+
+    /** Persist a thread_id → muted state mapping. */
+    public void setThreadMuted(String threadId, boolean muted) {
+        String normalized = normalizeIdentity(threadId);
+        if (normalized == null) return;
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("thread_id", normalized);
+        cv.put("is_muted", muted ? 1 : 0);
+        db.insertWithOnConflict(THREAD_MUTE_TABLE, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    /** Returns whether the given thread is known to be muted in Instagram. */
+    public boolean isThreadMuted(String threadId) {
+        String normalized = normalizeIdentity(threadId);
+        if (normalized == null) return false;
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor c = db.query(THREAD_MUTE_TABLE, new String[]{"is_muted"},
+                "thread_id = ?", new String[]{normalized}, null, null, null);
+        boolean muted = c.moveToFirst() && c.getInt(0) != 0;
+        c.close();
+        return muted;
     }
 
     /** Look up a previously-resolved username for a sender_id, or null. */

@@ -88,6 +88,7 @@ public class SettingsScreenTest {
         SettingsStatus.viewDmAnonymously = installed;
         SettingsStatus.markAsReadAfterReply = installed;
         SettingsStatus.hiddenChats = installed;
+        SettingsStatus.saveDeletedMessages = installed;
         SettingsStatus.followBackIndicator = installed;
         SettingsStatus.moreOptionsOnPost = installed;
         SettingsStatus.openReelsOnFollowing = installed;
@@ -409,6 +410,35 @@ public class SettingsScreenTest {
         shadowOf(Looper.getMainLooper()).idle();
         assertFalse(confirmation.isShowing());
         assertTrue(Pref.focusLockSelected(Settings.DISABLE_EXPLORE.key));
+    }
+
+    @Test
+    public void saveDeletedMessagesSubOptionsFollowParentAndGlobalMuteSwitches() {
+        SettingsStatus.saveDeletedMessages = true;
+        SharedPref.setBooleanPref(Settings.SAVE_DELETED_MESSAGES.key, false);
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_ALL.key, false);
+        PreferenceHelper helper = new PreferenceHelper(host);
+        PreferenceScreen dm = host.getPreferenceManager().createPreferenceScreen(host);
+        new ScreenBuilder(host, dm, helper).buildFragment(Constants.PIKO_FRAGMENT_DM);
+
+        Preference keepInChat = dm.findPreference(Settings.KEEP_DELETED_MESSAGES_IN_CHAT.key);
+        Preference muteMuted = dm.findPreference(Settings.MUTE_DELETED_MESSAGES_MUTED_CHATS.key);
+        Preference muteAll = dm.findPreference(Settings.MUTE_DELETED_MESSAGES_ALL.key);
+        assertFalse(keepInChat.isEnabled());
+        assertFalse(muteMuted.isEnabled());
+        assertFalse(muteAll.isEnabled());
+
+        SharedPref.setBooleanPref(Settings.SAVE_DELETED_MESSAGES.key, true);
+        helper.updateDependencies(dm);
+        assertTrue(keepInChat.isEnabled());
+        assertTrue(muteMuted.isEnabled());
+        assertTrue(muteAll.isEnabled());
+
+        SharedPref.setBooleanPref(Settings.MUTE_DELETED_MESSAGES_ALL.key, true);
+        helper.updateDependencies(dm);
+        assertTrue(keepInChat.isEnabled());
+        assertFalse(muteMuted.isEnabled());
+        assertTrue(muteAll.isEnabled());
     }
 
     @Test
