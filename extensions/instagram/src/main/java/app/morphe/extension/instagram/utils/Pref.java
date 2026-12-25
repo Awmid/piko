@@ -75,6 +75,10 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.HIDE_SUGGESTED_CONTENT);
     }
 
+    public static boolean muteDeletedMessages() {
+        return SharedPref.getBooleanPref(Settings.MUTE_DELETED_MESSAGES);
+    }
+
     public static boolean saveDeletedMessages() {
         return SharedPref.getBooleanPref(Settings.SAVE_DELETED_MESSAGES);
     }

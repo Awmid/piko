@@ -563,6 +563,8 @@
     <string name="piko_open_voice_with_player">Open with music player</string>
     <string name="piko_save_deleted_messages">Save deleted messages</string>
     <string name="piko_save_deleted_messages_desc">Captures incoming DMs locally as they arrive from the server. Marks messages as deleted when unsent, so you can view them even after the sender deletes them.</string>
+    <string name="piko_mute_deleted_messages">Mute deleted message notifications</string>
+    <string name="piko_mute_deleted_messages_desc">Deleted messages are still saved, but you won\'t be notified about them</string>
     <string name="piko_view_deleted_messages">View deleted messages</string>
     <string name="piko_all_deleted_messages">All deleted messages</string>
     <string name="piko_no_deleted_messages">No deleted messages captured yet.\nEnable the feature and messages will be saved as they arrive.</string>

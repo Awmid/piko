@@ -92,6 +92,10 @@ public final class DmScreen {
                     str("piko_save_deleted_messages"),
                     str("piko_save_deleted_messages_desc"),
                     Settings.SAVE_DELETED_MESSAGES));
+            screen.addPreference(helper.switchPreference(
+                    str("piko_mute_deleted_messages"),
+                    str("piko_mute_deleted_messages_desc"),
+                    Settings.MUTE_DELETED_MESSAGES));
             screen.addPreference(helper.buttonPreference(
                     str("piko_view_deleted_messages"), "", "view_deleted_messages"));
         }
